@@ -622,6 +622,10 @@
       backdrop-filter: blur(14px) saturate(140%);
     }
 
+    /* Specs side panel: square off the screen-edge side, keep content area transparent */
+    html body #productModalPanel { border-radius: 1.5rem 0 0 1.5rem !important; border-right: none !important; }
+    html body #productModalPanel > #modalContent { background: transparent !important; }
+
     /* Product cards */
     .product-card {
       background: var(--glass-bg) !important;
@@ -1301,8 +1305,8 @@
 
         <!-- Dynamic New Ledger Navigation Option -->
         <button onclick="switchView('ledger')" id="nav-ledger" class="flex w-full items-center space-x-3 px-3.5 py-3 text-sm font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition duration-150">
-          <i data-lucide="file-clock" class="h-4.5 w-4.5"></i>
-          <span>Transaction Ledger</span>
+          <i data-lucide="file-search" class="h-4.5 w-4.5"></i>
+          <span>SI/DR No. Finder</span>
         </button>
 
         <!-- Integrated Branch Order List Option -->
@@ -1620,136 +1624,72 @@
         </section>
 
         <!-- ========================================== -->
-        <!-- VIEW 4: TRANSACTION HISTORY LEDGER -->
+        <!-- VIEW 4: SI/DR NO. FINDER -->
         <!-- ========================================== -->
-        <section id="view-ledger-section" class="space-y-6 hidden">
-          <div class="glass-panel rounded-2xl shadow-sm p-6 border border-slate-200/50 dark:border-slate-800/50 space-y-6">
-            
-            <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 gap-4">
-              <div class="flex items-center space-x-2.5">
-                <div class="p-2 bg-indigo-50 dark:bg-indigo-955/40 text-indigo-505 rounded-xl">
-                  <i data-lucide="receipt" class="h-5 w-5"></i>
-                </div>
-                <div>
-                  <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Transaction History</h3>
-                  <p class="text-xs text-slate-400">Complete product ledger — SI/DR No. from inv_dr_no column</p>
-                </div>
+        <section id="view-ledger-section" class="space-y-4 hidden">
+          <div class="glass-panel rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200/50 dark:border-slate-800/50 space-y-4">
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-end gap-3">
+              <div class="w-full sm:w-64">
+                <label for="ledgerSearchBox" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">SI / DR number</label>
+                <input type="text" id="ledgerSearchBox" placeholder="e.g. 12345 or DR-0231" autocomplete="off"
+                       class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
               </div>
-              
-              <div class="flex items-center gap-2">
-                <button onclick="exportCSV()" class="px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-2">
-                  <i data-lucide="download" class="h-3.5 w-3.5"></i>
-                  <span>Export CSV</span>
-                </button>
-                <button onclick="printLedgerTable()" class="px-4 py-2 bg-primary-600 text-white rounded-xl text-xs font-bold hover:bg-primary-700 transition flex items-center gap-2">
-                  <i data-lucide="printer" class="h-3.5 w-3.5"></i>
-                  <span>Print / PDF</span>
-                </button>
+              <div>
+                <label for="sidrTypeFilter" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Type</label>
+                <select id="sidrTypeFilter" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                  <option value="">All types</option>
+                </select>
+              </div>
+              <div>
+                <label for="sidrBranchFilter" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Branch</label>
+                <select id="sidrBranchFilter" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500">
+                  <option value="">All branches</option>
+                </select>
+              </div>
+              <div>
+                <label for="sidrDateFrom" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">From</label>
+                <input type="date" id="sidrDateFrom" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:[color-scheme:dark]">
+              </div>
+              <div>
+                <label for="sidrDateTo" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">To</label>
+                <input type="date" id="sidrDateTo" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:[color-scheme:dark]">
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="setSidrDatePreset('today')" class="px-3 py-2 text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">Today</button>
+                <button type="button" onclick="setSidrDatePreset('month')" class="px-3 py-2 text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">This month</button>
+                <button type="button" onclick="setSidrDatePreset('clear')" class="px-3 py-2 text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">Clear dates</button>
+                <button type="button" onclick="exportCSV()" class="px-3 py-2 text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">Export CSV</button>
               </div>
             </div>
 
-            <!-- Search Area -->
-            <div class="relative max-w-2xl">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 dark:text-slate-555">
-                <i data-lucide="barcode" class="h-5 w-5"></i>
+            <!-- Stat cards -->
+            <div class="flex flex-wrap gap-3">
+              <div class="min-w-[120px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50">
+                <span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Documents</span>
+                <span id="sidrStatDocs" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</span>
               </div>
-              <input type="text" id="ledgerSearchBox" placeholder="Search by product code (e.g., JL-CL-269[1]) ..." autocomplete="off"
-                     class="w-full pl-10 pr-20 py-3 border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900/60 text-slate-855 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition duration-150 shadow-sm text-sm">
-              <div class="absolute inset-y-0 right-0 pr-1.5 flex items-center space-x-0.5">
-                <button type="button" id="ledgerPrevBtn" title="Previous item (A-Z)" onclick="navigateLedgerProduct(-1)"
-                        class="h-7 w-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition">
-                  <i data-lucide="chevron-up" class="h-4 w-4"></i>
-                </button>
-                <button type="button" id="ledgerNextBtn" title="Next item (A-Z)" onclick="navigateLedgerProduct(1)"
-                        class="h-7 w-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:pointer-events-none transition">
-                  <i data-lucide="chevron-down" class="h-4 w-4"></i>
-                </button>
+              <div class="min-w-[120px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50">
+                <span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Line items</span>
+                <span id="sidrStatLines" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</span>
               </div>
-              <div id="ledgerSuggestions" class="absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg z-50 hidden"></div>
-            </div>
-
-            <!-- Dynamic Product Preview Section -->
-            <div id="ledgerProductInfoSection" class="hidden grid grid-cols-1 md:grid-cols-4 gap-4 items-stretch">
-              <!-- Grid 1: Product Thumbnail Container -->
-              <div class="md:col-span-1 glass-panel p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-3 bg-white/50 dark:bg-slate-900/40">
-                <div class="w-32 h-32 p-1.5 bg-white rounded-xl border border-slate-105 dark:border-slate-800 flex items-center justify-center overflow-hidden relative shadow-inner">
-                  <img id="ledgerProductImg" src="https://placehold.co/150x150/e2e8f0/64748b?text=No+Image" class="max-h-full max-w-full object-contain mix-blend-multiply dark:mix-blend-normal" onerror="this.src='https://placehold.co/150x150/e2e8f0/64748b?text=INFINITE';">
-                </div>
-                <div class="space-y-1 w-full">
-                  <span id="ledgerProductCategory" class="text-[9px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-widest block truncate">CATEGORY</span>
-                  <h4 id="ledgerProductTitle" class="text-xs font-bold text-slate-800 dark:text-slate-100 line-clamp-2 leading-tight">Product Name</h4>
-                  <span id="ledgerProductSku" class="inline-block text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-955/40 px-2 py-0.5 rounded border border-indigo-100 dark:border-indigo-900/30">SKU-CODE</span>
-                </div>
-              </div>
-
-              <!-- Grid 2-4: Fast Stocks Summary Grid Metrics -->
-              <div class="md:col-span-3 glass-panel p-5 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 flex flex-col justify-between bg-white/50 dark:bg-slate-900/40">
-                <div class="space-y-3">
-                  <div class="flex items-center space-x-2">
-                    <i data-lucide="boxes" class="h-4 w-4 text-primary-500"></i>
-                    <h4 class="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Current Stock Breakdown (Real-time From Catalog)</h4>
-                  </div>
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                    <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                      <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider mb-1">Warehouse</span>
-                      <span id="ledgerStockWhse" class="text-base font-black text-slate-800 dark:text-slate-150">—</span>
-                    </div>
-                    <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                      <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider mb-1">Pullouts</span>
-                      <span id="ledgerStockPullout" class="text-base font-black text-slate-800 dark:text-slate-150">—</span>
-                    </div>
-                    <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                      <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider mb-1">Repros Stock</span>
-                      <span id="ledgerStockRepros" class="text-base font-black text-slate-800 dark:text-slate-150">—</span>
-                    </div>
-                    <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-100 dark:border-slate-800/80">
-                      <span class="text-[9px] text-slate-400 block font-bold uppercase tracking-wider mb-1">Damage</span>
-                      <span id="ledgerStockDamage" class="text-base font-black text-slate-800 dark:text-slate-150">—</span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                  <div class="flex items-center space-x-2">
-                    <span class="text-xs text-slate-555 font-semibold">Total Stock:</span>
-                    <span id="ledgerStockTotal" class="text-sm font-black text-primary-500">—</span>
-                  </div>
-                  <div id="ledgerMatchedStatus" class="text-[10px] font-extrabold text-indigo-500 dark:text-indigo-400 flex items-center">
-                    <span class="h-1.5 w-1.5 bg-indigo-505 rounded-full mr-1.5 animate-pulse"></span>
-                    Linked with Catalog
-                  </div>
-                </div>
+              <div class="min-w-[120px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/50">
+                <span class="block text-[11px] font-medium text-slate-500 dark:text-slate-400">Total qty</span>
+                <span id="sidrStatQty" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</span>
               </div>
             </div>
 
-            <!-- Ledger Table Output Container -->
-            <div class="border border-slate-200 dark:border-slate-855 rounded-xl bg-white/40 dark:bg-slate-900/40 min-h-[300px]">
-              <div class="hidden md:block overflow-x-auto">
-                <table id="ledgerTable" class="w-full text-left border-collapse hidden">
-                  <thead>
-                    <tr class="bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold text-xs uppercase text-center">
-                      <th class="px-4 py-3 text-center"><i data-lucide="calendar" class="inline h-3.5 w-3.5 mr-1 align-middle"></i>Date</th>
-                      <th class="px-4 py-3 text-center"><i data-lucide="hash" class="inline h-3.5 w-3.5 mr-1 align-middle"></i>DR/SI No</th>
-                      <th class="px-4 py-3 text-center"><i data-lucide="store" class="inline h-3.5 w-3.5 mr-1 align-middle"></i>Branch</th>
-                      <th class="px-4 py-3 text-center"><i data-lucide="arrow-left-right" class="inline h-3.5 w-3.5 mr-1 align-middle"></i>Type</th>
-                      <th class="px-4 py-3 text-center"><i data-lucide="forward" class="inline h-3.5 w-3.5 mr-1 align-middle"></i>Transfer To</th>
-                      <th class="px-4 py-3 text-center"><i data-lucide="package" class="inline h-3.5 w-3.5 mr-1 align-middle"></i>Qty</th>
-                      <th class="px-4 py-3 text-left"><i data-lucide="message-square-text" class="inline h-3.5 w-3.5 mr-1 align-middle"></i>Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-105 dark:divide-slate-800"></tbody>
-                </table>
-              </div>
-
-              <!-- Mobile card view: same data as the table above, laid out as stacked cards so nothing needs horizontal scrolling -->
-              <div id="ledgerCardsContainer" class="md:hidden hidden divide-y divide-slate-100 dark:divide-slate-800"></div>
-
-              <div id="ledgerEmptyMsg" class="flex flex-col items-center justify-center py-20 text-slate-400 space-y-3">
-                <i data-lucide="receipt" class="h-12 w-12 opacity-45"></i>
-                <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm">Ready to search</h4>
-                <p class="text-xs text-slate-500">Type a product code above to query historic transaction logs.</p>
+            <!-- Documents list (scrolls on desktop, like a results pane) -->
+            <div id="sidrScroll" class="md:max-h-[calc(100vh-22rem)] md:overflow-y-auto md:pr-1 space-y-3">
+              <div id="ledgerResults" class="space-y-3"></div>
+              <div id="ledgerEmptyMsg" class="hidden flex flex-col items-center justify-center py-16 text-slate-400 space-y-2 text-center"></div>
+              <div id="ledgerMore" class="hidden text-center py-2">
+                <button type="button" onclick="showMoreSidr()" id="ledgerMoreBtn" class="px-4 py-2 text-xs font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"></button>
               </div>
             </div>
+
+            <p class="text-xs text-slate-400">Type any part of an SI/DR number to see every item and quantity posted under it. Click an item code to open its details.</p>
 
           </div>
         </section>
@@ -2073,24 +2013,29 @@
     </div>
   </div>
 
-  <!-- ===== PRODUCT VIEW/DETAIL MODAL ===== -->
-  <div id="productModal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-sm transition-all flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" onclick="if(event.target.id === 'productModal') closeModal()">
-    <div id="productModalPanel" class="glass-panel w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800/80 flex flex-col max-h-[90vh] scale-95 opacity-0 transition-all duration-300">
-      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-900/30 rounded-t-2xl">
-        <span class="text-xs font-extrabold uppercase tracking-widest text-primary-500">Warehouse Inventory Specs</span>
-        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+  <!-- ===== PRODUCT SPECS SIDE PANEL (right drawer) ===== -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 bg-slate-950/40 transition-opacity duration-300 flex items-stretch justify-end" role="dialog" aria-modal="true" onclick="if(event.target.id === 'productModal') closeModal()">
+    <div id="productModalPanel" class="glass-panel w-full sm:max-w-[480px] h-full flex flex-col translate-x-full transition-transform duration-300 ease-out">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center gap-3 flex-shrink-0">
+        <div class="min-w-0">
+          <span class="text-xs font-extrabold uppercase tracking-widest text-primary-500 block truncate">Warehouse Inventory Specs</span>
+        </div>
+        <button onclick="closeModal()" aria-label="Close spec panel" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 flex-shrink-0">
           <i data-lucide="x" class="h-5 w-5"></i>
         </button>
       </div>
-      <div id="modalContent" class="p-6 overflow-y-auto">
+      <div id="modalContent" class="p-5 overflow-y-auto flex-1 space-y-4">
         <!-- Filled dynamically -->
       </div>
-      <div class="bg-slate-50 dark:bg-slate-900/40 px-6 py-3 flex justify-end border-t border-slate-200 dark:border-slate-800 rounded-b-2xl">
-        <button type="button" onclick="closeModal()" class="w-full sm:w-auto inline-flex justify-center rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm px-6 py-2 bg-white dark:bg-slate-900 text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
-          Close Spec Panel
-        </button>
-      </div>
     </div>
+  </div>
+
+  <!-- ===== FULL-SCREEN PRODUCT IMAGE VIEWER ===== -->
+  <div id="imageFullscreen" class="hidden fixed inset-0 bg-black/95 flex items-center justify-center" style="z-index:70" onclick="closeImageFullscreen()" role="dialog" aria-modal="true" aria-label="Full screen product image">
+    <button type="button" onclick="event.stopPropagation(); closeImageFullscreen()" aria-label="Close full screen image" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/15 hover:bg-white/30 text-white backdrop-blur" style="top:max(1rem, env(safe-area-inset-top))">
+      <i data-lucide="x" class="h-6 w-6"></i>
+    </button>
+    <img id="imageFullscreenImg" src="" alt="" class="max-w-full max-h-full object-contain select-none" style="max-width:100vw;max-height:100vh;" onclick="event.stopPropagation()" draggable="false">
   </div>
 
   <!-- ===== IMAGE LIGHTBOX MODAL ===== -->
@@ -2732,7 +2677,9 @@
     // Supabase/PostgREST caps each request at 1000 rows by default.
     // This helper pages through the table with the Range header until
     // every row has been retrieved.
-    async function fetchAllSupabaseRows(baseUrl) {
+    async function fetchAllSupabaseRows(baseUrl, orderBy) {
+      // Paging with Range needs a stable ORDER BY, otherwise rows can repeat across pages (and others get skipped)
+      const requestUrl = orderBy ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}order=${orderBy}` : baseUrl;
       const PAGE_SIZE = 1000;
       const REQUEST_TIMEOUT_MS = 10000;
       let from = 0;
@@ -2744,7 +2691,7 @@
 
         let response;
         try {
-          response = await fetch(baseUrl, {
+          response = await fetch(requestUrl, {
             signal: controller.signal,
             headers: {
               'apikey': INVENTORY_SUPABASE_KEY,
@@ -2800,9 +2747,27 @@
 
     async function fetchLedgerDatabase() {
       const searchBox = document.getElementById("ledgerSearchBox");
-      if (searchBox) searchBox.placeholder = "⏳ Loading ledger database...";
+      if (searchBox) searchBox.placeholder = "⏳ Loading SI/DR records...";
       try {
-        const rawData = await fetchAllSupabaseRows(LEDGER_APPS_SCRIPT_URL);
+        let rawData;
+        try {
+          rawData = await fetchAllSupabaseRows(LEDGER_APPS_SCRIPT_URL, 'id.asc');
+        } catch (orderErr) {
+          if (/HTTP status code error: 4\d\d/.test(String(orderErr && orderErr.message))) {
+            console.warn('tbl_transaction has no usable id column for ordering; loading without it.', orderErr);
+            rawData = await fetchAllSupabaseRows(LEDGER_APPS_SCRIPT_URL);
+          } else {
+            throw orderErr;
+          }
+        }
+        // Safety net: if rows carry a unique id, drop any that were returned twice
+        const seenLedgerIds = new Set();
+        rawData = rawData.filter(r => {
+          if (r.id == null) return true;
+          if (seenLedgerIds.has(r.id)) return false;
+          seenLedgerIds.add(r.id);
+          return true;
+        });
 
         ledgerData = rawData.map(item => ({
           product_code: item.product_code || "",
@@ -2816,10 +2781,11 @@
           transfer_to: item.transfer_to || item.transfer || ""
         }));
 
-        if (searchBox) searchBox.placeholder = "Search Product Code...";
+        if (searchBox) searchBox.placeholder = "e.g. 12345 or DR-0231";
+        refreshSidrFinder();
       } catch (err) {
         console.error("Ledger loading failed:", err);
-        if (searchBox) searchBox.placeholder = "⚠️ Ledger Database Error";
+        if (searchBox) searchBox.placeholder = "⚠️ Unable to load SI/DR records";
       }
     }
 
@@ -2917,7 +2883,7 @@
         dashboard: 'Dashboard Hub',
         catalog: 'Inventory Catalog',
         requisition: 'Order Checklist',
-        ledger: 'Transaction Ledger',
+        ledger: 'SI/DR No. Finder',
         branchorders: 'Branch Order List',
         custom: 'Add Custom Item',
         settings: 'Settings'
@@ -2929,6 +2895,8 @@
 
       if (viewId === 'requisition') {
         renderRequisitionView();
+      } else if (viewId === 'ledger') {
+        refreshSidrFinder();
       } else if (viewId === 'settings') {
         renderAccentThemeSwatches();
         renderBackgroundControls();
@@ -3309,6 +3277,9 @@
         ? `https://drive.google.com/thumbnail?id=${product.image_id}&sz=s800`
         : 'https://placehold.co/400x400/e2e8f0/64748b?text=No+Photo';
 
+      const hasPhoto = !!(product.image_id && product.image_id !== 'none');
+      const fullImg = hasPhoto ? `https://drive.google.com/thumbnail?id=${product.image_id}&sz=s1600` : '';
+
       const specRaw = product.specification || '';
       const hasSpecLink = /https?:\/\//i.test(specRaw);
       const specLabel = hasSpecLink ? 'Link Site' : 'Item Specification';
@@ -3317,101 +3288,103 @@
         : (specRaw || 'No standard specifications catalogued for this product.');
 
       content.innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="space-y-4">
-            <div class="aspect-square bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 p-2 flex items-center justify-center shadow-inner relative">
-              <img src="${driveImg}" 
-                   class="max-h-full max-w-full object-contain rounded-xl mix-blend-multiply dark:mix-blend-normal" 
-                   alt="${product.name}"
-                   onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=INFINITE';">
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div id="modalStatusBadge">${statusBadge}</div>
-              <div class="px-3 py-1 bg-primary-50 text-primary-600 dark:bg-primary-800/50 dark:text-primary-400 border border-primary-200 dark:border-primary-900/40 rounded-xl text-center text-xs font-extrabold uppercase">
-                ${product.sku || 'N/A'}
-              </div>
-            </div>
-            <div class="p-4 bg-primary-50 dark:bg-primary-800/30 rounded-2xl border border-primary-100 dark:border-primary-900/30 flex items-center justify-between">
-              <div>
-                <span class="text-[10px] text-primary-500 uppercase font-extrabold tracking-widest block">SRP</span>
-                <span class="text-xl font-black text-primary-600 dark:text-primary-400">${srpDisplay}</span>
-              </div>
-              <div class="text-xs font-medium text-slate-500 dark:text-slate-400 text-right">Standard Pricing</div>
+        <div class="space-y-4">
+          <div class="relative aspect-square w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 p-2 flex items-center justify-center shadow-inner">
+            <img id="modalMainImage" src="${driveImg}"
+                 ${hasPhoto ? `data-full="${fullImg}" title="Double-click to view full screen"` : ''}
+                 class="max-h-full max-w-full object-contain rounded-xl mix-blend-multiply dark:mix-blend-normal select-none ${hasPhoto ? 'cursor-zoom-in' : ''}"
+                 alt="${escapeHtml(String(product.name || ''))}" draggable="false"
+                 onerror="this.src='https://placehold.co/400x400/e2e8f0/64748b?text=INFINITE';">
+            ${hasPhoto ? `<span class="absolute bottom-2 right-2 p-1.5 rounded-lg bg-slate-900/60 text-white pointer-events-none"><i data-lucide="maximize-2" class="h-3.5 w-3.5"></i></span>` : ''}
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div id="modalStatusBadge">${statusBadge}</div>
+            <div class="px-3 py-1 bg-primary-50 text-primary-600 dark:bg-primary-800/50 dark:text-primary-400 border border-primary-200 dark:border-primary-900/40 rounded-xl text-center text-xs font-extrabold uppercase break-all">
+              ${product.sku || 'N/A'}
             </div>
           </div>
-
-          <div class="space-y-4 flex flex-col justify-between">
-            <div class="space-y-3">
-              <div>
-                <span class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block">${product.category || 'General'}</span>
-                <h2 class="text-lg font-extrabold text-slate-950 dark:text-white leading-tight">${product.name}</h2>
-              </div>
-              <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
-                <h4 class="text-xs font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">${specLabel}</h4>
-                <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">
-                  ${specContent}
-                </p>
-              </div>
-              <div class="p-4 border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 rounded-xl space-y-2">
-                <h4 class="text-xs font-extrabold text-slate-400 dark:text-slate-555 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-1.5">Stock Location</h4>
-                <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                  <div class="flex justify-between">
-                    <span class="text-slate-555">Warehouse (WHSE):</span>
-                    <span class="font-extrabold ${(product.whse || 0) > 0 ? 'text-slate-800 dark:text-slate-100' : 'text-danger-500'}">${product.whse || 0}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-555">Branch Pullouts:</span>
-                    <span class="font-extrabold ${(product.pullout || 0) > 0 ? 'text-amber-500' : 'text-slate-400'}">${product.pullout || 0}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-555">Repros Stock:</span>
-                    <span class="font-bold text-slate-600 dark:text-slate-400">${product.repros || 0}</span>
-                  </div>
-                  <div class="flex justify-between">
-                    <span class="text-slate-555">Damage Stock:</span>
-                    <span class="font-bold text-slate-600 dark:text-slate-400">${product.damship || 0}</span>
-                  </div>
-                </div>
-                <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-extrabold text-slate-950 dark:text-white">
-                  <span>Total Warehouse Stock</span>
-                  <span class="text-sm text-primary-500">${totalStock} units</span>
-                </div>
-              </div>
-
-              <div class="p-4 border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 rounded-xl space-y-2">
-                <h4 class="text-xs font-extrabold text-slate-400 dark:text-slate-555 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-1.5">ACCPAC Location</h4>
-                <div id="accpacLocationBody" class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs max-h-40 overflow-y-auto pr-1">
-                  <div class="col-span-2 flex items-center space-x-2 text-slate-400 italic py-1">
-                    <i data-lucide="loader-2" class="h-3.5 w-3.5 animate-spin"></i>
-                    <span>Loading ACCPAC location data...</span>
-                  </div>
-                </div>
-              </div>
+          <div class="p-4 bg-primary-50 dark:bg-primary-800/30 rounded-2xl border border-primary-100 dark:border-primary-900/30 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] text-primary-500 uppercase font-extrabold tracking-widest block">SRP</span>
+              <span class="text-xl font-black text-primary-600 dark:text-primary-400">${srpDisplay}</span>
             </div>
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400 text-right">Standard Pricing</div>
+          </div>
+          <div>
+            <span class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest block">${product.category || 'General'}</span>
+            <h2 class="text-lg font-extrabold text-slate-950 dark:text-white leading-tight break-words">${product.name}</h2>
+          </div>
+        </div>
 
-            <div class="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-3">
-              <div id="accpacSourcingNotice" class="hidden"></div>
-              <div class="flex items-center justify-between">
-                <label for="modalCartQuantity" class="text-xs font-extrabold text-slate-500 uppercase">Quantity To Order:</label>
-                <div class="flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-slate-900">
-                  <button onclick="adjustModalQty(-1)" class="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="minus" class="h-4 w-4"></i></button>
-                  <input type="number" id="modalCartQuantity" value="1" min="1" max="${totalStock}" oninput="updateAccpacOverflowNotice()" class="w-12 text-center text-sm font-bold bg-transparent border-none focus:outline-none focus:ring-0">
-                  <button onclick="adjustModalQty(1)" class="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="plus" class="h-4 w-4"></i></button>
-                </div>
-              </div>
-              <button id="addToCartBtn" onclick="addToCartFromModal('${product.sku}')" class="w-full inline-flex justify-center items-center space-x-2 rounded-xl shadow-md px-4 py-2.5 bg-success-500 hover:bg-success-600 text-sm font-bold text-white transition disabled:opacity-40" ${isOutOfStock ? 'disabled' : ''}>
-                <i data-lucide="shopping-cart" class="h-4 w-4"></i>
-                <span>Add to Requisition Form</span>
-              </button>
+        <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
+          <h4 class="text-xs font-extrabold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">${specLabel}</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">
+            ${specContent}
+          </p>
+        </div>
+
+        <div class="p-4 border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 rounded-xl space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-400 dark:text-slate-555 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-1.5">Stock Location</h4>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-555">Warehouse (WHSE):</span>
+              <span class="font-extrabold ${(product.whse || 0) > 0 ? 'text-slate-800 dark:text-slate-100' : 'text-danger-500'}">${product.whse || 0}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-555">Branch Pullouts:</span>
+              <span class="font-extrabold ${(product.pullout || 0) > 0 ? 'text-amber-500' : 'text-slate-400'}">${product.pullout || 0}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-555">Repros Stock:</span>
+              <span class="font-bold text-slate-600 dark:text-slate-400">${product.repros || 0}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-555">Damage Stock:</span>
+              <span class="font-bold text-slate-600 dark:text-slate-400">${product.damship || 0}</span>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-extrabold text-slate-950 dark:text-white">
+            <span>Total Warehouse Stock</span>
+            <span class="text-sm text-primary-500">${totalStock} units</span>
+          </div>
+        </div>
+
+        <div class="p-4 border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 rounded-xl space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-400 dark:text-slate-555 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 pb-1.5">ACCPAC Location</h4>
+          <div id="accpacLocationBody" class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs max-h-40 overflow-y-auto pr-1">
+            <div class="col-span-2 flex items-center space-x-2 text-slate-400 italic py-1">
+              <i data-lucide="loader-2" class="h-3.5 w-3.5 animate-spin"></i>
+              <span>Loading ACCPAC location data...</span>
             </div>
           </div>
         </div>
+
+        <div class="space-y-3">
+          <div id="accpacSourcingNotice" class="hidden"></div>
+          <div class="flex items-center justify-between">
+            <label for="modalCartQuantity" class="text-xs font-extrabold text-slate-500 uppercase">Quantity To Order:</label>
+            <div class="flex items-center border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-white dark:bg-slate-900">
+              <button onclick="adjustModalQty(-1)" class="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="minus" class="h-4 w-4"></i></button>
+              <input type="number" id="modalCartQuantity" value="1" min="1" max="${totalStock}" oninput="updateAccpacOverflowNotice()" class="w-12 text-center text-sm font-bold bg-transparent border-none focus:outline-none focus:ring-0">
+              <button onclick="adjustModalQty(1)" class="p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500"><i data-lucide="plus" class="h-4 w-4"></i></button>
+            </div>
+          </div>
+          <button id="addToCartBtn" onclick="addToCartFromModal('${product.sku}')" class="w-full inline-flex justify-center items-center space-x-2 rounded-xl shadow-md px-4 py-2.5 bg-success-500 hover:bg-success-600 text-sm font-bold text-white transition disabled:opacity-40" ${isOutOfStock ? 'disabled' : ''}>
+            <i data-lucide="shopping-cart" class="h-4 w-4"></i>
+            <span>Add to Requisition Form</span>
+          </button>
+        </div>
+
+        <div id="modalTransactions" class="border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/40 rounded-xl overflow-hidden"></div>
       `;
 
+      renderModalTransactions(product.sku, false);
+
+      content.scrollTop = 0;
       modal.classList.remove('hidden');
       setTimeout(() => {
-        panel.classList.remove('scale-95', 'opacity-0');
-        panel.classList.add('scale-100', 'opacity-100');
+        panel.classList.remove('translate-x-full');
+        panel.classList.add('translate-x-0');
       }, 50);
       lucide.createIcons();
 
@@ -3421,6 +3394,124 @@
       currentModalAccpacTotal = 0;
       currentModalAccpacEntries = [];
       loadAccpacLocations(product.sku);
+    }
+
+    // ======================================================================
+    // FULL-SCREEN PRODUCT IMAGE (double-click / double-tap on the spec panel image)
+    // ======================================================================
+    function openImageFullscreen(thumbSrc, fullSrc, alt) {
+      const wrap = document.getElementById('imageFullscreen');
+      const img = document.getElementById('imageFullscreenImg');
+      if (!wrap || !img) return;
+      img.alt = alt || '';
+      img.src = thumbSrc;                      // show the already-loaded image instantly
+      wrap.classList.remove('hidden');
+      if (fullSrc && fullSrc !== thumbSrc) {   // then swap in the sharper version when ready
+        const hi = new Image();
+        hi.onload = () => { if (!wrap.classList.contains('hidden')) img.src = fullSrc; };
+        hi.src = fullSrc;
+      }
+      lucide.createIcons();
+    }
+
+    function closeImageFullscreen() {
+      const wrap = document.getElementById('imageFullscreen');
+      if (wrap) wrap.classList.add('hidden');
+    }
+
+    (function setupImageFullscreen() {
+      let lastTap = 0;
+      // pointerup covers mouse and touch (the app blocks native double-tap events on touch screens)
+      document.addEventListener('pointerup', (e) => {
+        const img = e.target && e.target.closest ? e.target.closest('#modalMainImage') : null;
+        if (!img || !img.dataset.full) return;
+        const now = Date.now();
+        if (now - lastTap < 350) {
+          lastTap = 0;
+          openImageFullscreen(img.currentSrc || img.src, img.dataset.full, img.alt);
+        } else {
+          lastTap = now;
+        }
+      });
+      // Esc closes the full-screen image first, without also closing the side panel
+      window.addEventListener('keydown', (e) => {
+        const wrap = document.getElementById('imageFullscreen');
+        if (e.key === 'Escape' && wrap && !wrap.classList.contains('hidden')) {
+          e.stopImmediatePropagation();
+          closeImageFullscreen();
+        }
+      }, true);
+    })();
+
+    // ======================================================================
+    // PREVIOUS TRANSACTIONS (from tbl_transaction -> ledgerData)
+    // ======================================================================
+    const MODAL_TX_PREVIEW_COUNT = 8;
+
+    function renderModalTransactions(sku, showAll) {
+      const box = document.getElementById('modalTransactions');
+      if (!box) return;
+
+      const key = String(sku || '').trim().toLowerCase();
+      const rows = (ledgerData || [])
+        .filter(r => String(r.product_code || '').trim().toLowerCase() === key)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      const heading = `<div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h4 class="text-xs font-extrabold text-slate-400 dark:text-slate-555 uppercase tracking-wider">Previous Transactions</h4>
+          ${rows.length ? `<span class="text-[11px] font-bold text-slate-400">${rows.length} total</span>` : ''}
+        </div>`;
+
+      if (!rows.length) {
+        box.innerHTML = heading + `<div class="px-4 py-4 text-xs text-slate-400 italic">No transactions recorded for this SKU.</div>`;
+        return;
+      }
+
+      const shown = showAll ? rows : rows.slice(0, MODAL_TX_PREVIEW_COUNT);
+      const shortDate = (d) => {
+        const dt = new Date(d);
+        return isNaN(dt.getTime()) ? escapeHtml(String(d || '-')) : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      };
+
+      const body = shown.map(r => {
+        const type = String(r.transaction_type || '-');
+        const t = type.toUpperCase();
+        const n = parseFloat(r.qty);
+        let qtyText = escapeHtml(String(r.qty || '-'));
+        let qtyClass = 'text-slate-600 dark:text-slate-300';
+        if (!isNaN(n)) {
+          if (t === 'IN') { qtyText = '+' + Math.abs(n).toLocaleString(); qtyClass = 'text-success-600'; }
+          else if (t === 'OUT') { qtyText = '\u2212' + Math.abs(n).toLocaleString(); qtyClass = 'text-danger-500'; }
+          else qtyText = n.toLocaleString();
+        }
+        const route = escapeHtml(String(r.branch || '-')) + (r.transfer_to ? ` \u2192 ${escapeHtml(String(r.transfer_to))}` : '');
+        return `<tr class="border-t border-slate-100 dark:border-slate-800">
+            <td class="px-3 py-2.5 whitespace-nowrap">${shortDate(r.date)}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap">${escapeHtml(type)}</td>
+            <td class="px-3 py-2.5">${route}</td>
+            <td class="px-3 py-2.5 text-right font-extrabold whitespace-nowrap ${qtyClass}">${qtyText}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap font-mono text-[11px]">${getSIDRNumber(r) ? `<button type="button" title="Find this SI/DR No." onclick="openSidrFromPanel(decodeURIComponent('${encodeURIComponent(getSIDRNumber(r).trim()).replace(/'/g, '%27')}'))" class="text-indigo-600 dark:text-indigo-400 underline hover:opacity-80">${escapeHtml(getSIDRNumber(r))}</button>` : '-'}</td>
+          </tr>`;
+      }).join('');
+
+      const toggle = rows.length > MODAL_TX_PREVIEW_COUNT
+        ? `<div class="px-4 py-3 border-t border-slate-100 dark:border-slate-800 text-center">
+             <button type="button" onclick="renderModalTransactions('${String(sku).replace(/'/g, "\\'")}', ${!showAll})" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+               ${showAll ? 'Show less' : `Show all (${rows.length})`}
+             </button>
+           </div>` : '';
+
+      box.innerHTML = heading + `
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left text-slate-700 dark:text-slate-200">
+            <thead>
+              <tr class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                <th class="px-3 py-2">Date</th><th class="px-3 py-2">Type</th><th class="px-3 py-2">From / To</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2">Ref</th>
+              </tr>
+            </thead>
+            <tbody>${body}</tbody>
+          </table>
+        </div>` + toggle;
     }
 
     // ======================================================================
@@ -3620,11 +3711,12 @@
       const modal = document.getElementById('productModal');
       const panel = document.getElementById('productModalPanel');
       if (!panel || !modal) return;
-      panel.classList.remove('scale-100', 'opacity-100');
-      panel.classList.add('scale-95', 'opacity-0');
+      closeImageFullscreen();
+      panel.classList.remove('translate-x-0');
+      panel.classList.add('translate-x-full');
       setTimeout(() => {
         modal.classList.add('hidden');
-      }, 250);
+      }, 300);
     }
 
     // ======================================================================
@@ -4237,357 +4329,331 @@
       });
     }
 
-    function showLedgerSuggestions(value) {
-      const container = document.getElementById("ledgerSuggestions");
-      if (!container) return;
-      
-      container.innerHTML = "";
-      activeLedgerSuggestionIndex = -1;
-      ledgerSuggestionsList = [];
+    // ======================================================================
+    // SI/DR NO. FINDER
+    // Groups tbl_transaction rows (ledgerData) by inv_dr_no, with filters.
+    // ======================================================================
+    let ledgerCurrentDocs = [];   // documents matching the current filters
+    let sidrShown = 0;            // how many documents are rendered so far
+    const SIDR_BATCH = 30;
 
-      if (!value || value.trim() === "") {
-        container.classList.add("hidden");
-        return;
-      }
+    function escAttr(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
 
-      const lowerVal = value.toLowerCase().trim();
-      const seenCodes = new Set();
-      const matches = [];
+    function normSidr(v) {
+      return String(v == null ? '' : v).toLowerCase().replace(/\s+/g, '');
+    }
 
-      for (const item of ledgerData) {
-        const code = (item.product_code || "").trim();
-        if (!code) continue;
-        if (code.toLowerCase().includes(lowerVal)) {
-          if (!seenCodes.has(code)) {
-            seenCodes.add(code);
-            matches.push({ code, name: item.product_name || "" });
-          }
-        }
-      }
+    function sidrDateKey(raw) {
+      if (!raw) return '';
+      const str = String(raw);
+      const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+      const d = new Date(str);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
 
-      if (matches.length === 0) {
-        container.classList.add("hidden");
-        return;
-      }
+    function sidrFmtDate(raw) {
+      const k = sidrDateKey(raw);
+      if (!k) return raw ? String(raw) : '-';
+      const [y, m, d] = k.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
 
-      container.classList.remove("hidden");
-      ledgerSuggestionsList = matches.slice(0, 14);
+    function sidrTitleCase(v) {
+      const t = String(v == null ? '' : v).trim();
+      return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : '-';
+    }
 
-      ledgerSuggestionsList.forEach((m, idx) => {
-        const div = document.createElement("div");
-        div.id = `ledger-sugg-${idx}`;
-        div.className = "ledger-sugg-item px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2 transition-colors";
-        div.innerHTML = `<i data-lucide="barcode" class="h-3.5 w-3.5 text-indigo-505"></i> <strong class="text-indigo-600 dark:text-indigo-400">${escapeHtml(m.code)}</strong> ${m.name ? `– <span class="text-slate-400 dark:text-slate-500 font-normal">${escapeHtml(m.name.substring(0, 50))}</span>` : ""}`;
-        div.onclick = () => selectLedgerProduct(m.code);
-        container.appendChild(div);
+    function sidrTypeBadge(type) {
+      const t = String(type || '').trim().toUpperCase();
+      let cls = 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+      if (t === 'IN') cls = 'bg-success-50 text-success-600 dark:bg-success-955/40 dark:text-success-400';
+      else if (t === 'OUT') cls = 'bg-danger-50 text-danger-600 dark:bg-danger-955/40 dark:text-danger-400';
+      return `<span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${escapeHtml(sidrTitleCase(type))}</span>`;
+    }
+
+    function sidrCompare(a, b) {
+      return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+    }
+
+    function populateSidrFilters() {
+      const typeSel = document.getElementById('sidrTypeFilter');
+      const branchSel = document.getElementById('sidrBranchFilter');
+      if (!typeSel || !branchSel) return;
+      const types = new Map();
+      const branches = new Map();
+      ledgerData.forEach(r => {
+        const t = String(r.transaction_type || '').trim();
+        const b = String(r.branch || '').trim();
+        if (t && !types.has(t.toLowerCase())) types.set(t.toLowerCase(), t);
+        if (b && !branches.has(b.toLowerCase())) branches.set(b.toLowerCase(), b);
       });
-      lucide.createIcons();
+      const fill = (sel, map, allLabel, label) => {
+        const keep = sel.value;
+        const vals = [...map.values()].sort(sidrCompare);
+        sel.innerHTML = `<option value="">${allLabel}</option>` + vals.map(v => `<option value="${escAttr(v)}">${escapeHtml(label(v))}</option>`).join('');
+        if (keep && vals.some(v => v === keep)) sel.value = keep;
+      };
+      fill(typeSel, types, 'All types', sidrTitleCase);
+      fill(branchSel, branches, 'All branches', v => v);
     }
 
-    function updateHighlightedLedgerSuggestion() {
-      const items = document.querySelectorAll(".ledger-sugg-item");
-      items.forEach((item, idx) => {
-        if (idx === activeLedgerSuggestionIndex) {
-          item.classList.add("bg-slate-100", "dark:bg-slate-800");
-          item.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        } else {
-          item.classList.remove("bg-slate-100", "dark:bg-slate-800");
+    function applySidrFilters() {
+      const box = document.getElementById('ledgerSearchBox');
+      if (!box) return;
+      const q = normSidr(box.value);
+      const type = (document.getElementById('sidrTypeFilter').value || '').toLowerCase();
+      const branch = (document.getElementById('sidrBranchFilter').value || '').toLowerCase();
+      const from = document.getElementById('sidrDateFrom').value;
+      const to = document.getElementById('sidrDateTo').value;
+
+      const docsMap = new Map();
+      const rows = [];
+      let totalQty = 0;
+
+      for (const r of ledgerData) {
+        const no = getSIDRNumber(r).trim();
+        if (!no) continue;
+        if (type && String(r.transaction_type || '').trim().toLowerCase() !== type) continue;
+        if (branch && String(r.branch || '').trim().toLowerCase() !== branch) continue;
+        const dk = sidrDateKey(r.date);
+        if (from && (!dk || dk < from)) continue;
+        if (to && (!dk || dk > to)) continue;
+        const key = normSidr(no);
+        if (q && !key.includes(q)) continue;
+
+        let doc = docsMap.get(key);
+        if (!doc) { doc = { no, key, rows: [], latest: '', total: 0 }; docsMap.set(key, doc); }
+        doc.rows.push(r);
+        if (dk > doc.latest) doc.latest = dk;
+        const n = parseFloat(r.qty);
+        if (!isNaN(n)) { doc.total += n; totalQty += n; }
+        rows.push(r);
+      }
+
+      const docs = [...docsMap.values()];
+      docs.sort((a, b) => {
+        if (q) {
+          const ea = a.key === q ? 0 : 1, eb = b.key === q ? 0 : 1;
+          if (ea !== eb) return ea - eb;
         }
+        if (a.latest !== b.latest) return a.latest < b.latest ? 1 : -1;
+        return a.no < b.no ? -1 : (a.no > b.no ? 1 : 0);
       });
-    }
 
-    function getSortedLedgerCodes() {
-      // Alphabetical (A-Z) list of unique product codes, sourced strictly from the
-      // tbl_transaction table (ledgerData) so navigation matches that database's contents.
-      const codeSet = new Set();
-      ledgerData.forEach(r => { if (r.product_code) codeSet.add(String(r.product_code).trim()); });
-      return [...codeSet].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }));
-    }
+      ledgerCurrentDocs = docs;
+      ledgerCurrentData = rows.map(r => ({ ...r }));
 
-    function navigateLedgerProduct(direction) {
-      const searchBox = document.getElementById("ledgerSearchBox");
-      const codes = getSortedLedgerCodes();
-      if (!codes.length) return;
+      document.getElementById('sidrStatDocs').textContent = docs.length.toLocaleString();
+      document.getElementById('sidrStatLines').textContent = rows.length.toLocaleString();
+      document.getElementById('sidrStatQty').textContent = totalQty.toLocaleString();
 
-      const current = (searchBox && searchBox.value || "").trim().toLowerCase();
-      let idx = codes.findIndex(c => c.toLowerCase() === current);
+      document.getElementById('ledgerResults').innerHTML = '';
+      sidrShown = 0;
+      const empty = document.getElementById('ledgerEmptyMsg');
 
-      if (idx === -1) {
-        idx = direction > 0 ? -1 : 0; // start just before the first item, or at the first item
-      }
-
-      let nextIdx = idx + direction;
-      if (nextIdx < 0) nextIdx = 0;
-      if (nextIdx > codes.length - 1) nextIdx = codes.length - 1;
-
-      selectLedgerProduct(codes[nextIdx]);
-    }
-
-    function updateLedgerNavButtons() {
-      const searchBox = document.getElementById("ledgerSearchBox");
-      const prevBtn = document.getElementById("ledgerPrevBtn");
-      const nextBtn = document.getElementById("ledgerNextBtn");
-      if (!prevBtn || !nextBtn) return;
-
-      const codes = getSortedLedgerCodes();
-      const current = (searchBox && searchBox.value || "").trim().toLowerCase();
-      const idx = codes.findIndex(c => c.toLowerCase() === current);
-
-      prevBtn.disabled = idx <= 0;
-      nextBtn.disabled = idx === -1 ? codes.length === 0 : idx >= codes.length - 1;
-    }
-
-    function selectLedgerProduct(code) {
-      const container = document.getElementById("ledgerSuggestions");
-      const searchBox = document.getElementById("ledgerSearchBox");
-      const infoSection = document.getElementById("ledgerProductInfoSection");
-
-      if (container) container.classList.add("hidden");
-      if (searchBox) searchBox.value = code;
-
-      const filtered = ledgerData.filter(item => (item.product_code || "").trim().toLowerCase() === code.trim().toLowerCase());
-      ledgerCurrentData = filtered;
-
-      const matchedProduct = inventoryData.find(p => String(p.sku || '').trim().toLowerCase() === code.trim().toLowerCase());
-
-      if (infoSection) {
-        if (matchedProduct) {
-          infoSection.classList.remove("hidden");
-          infoSection.classList.add("grid");
-
-          const driveImg = matchedProduct.image_id && matchedProduct.image_id !== 'none'
-            ? `https://drive.google.com/thumbnail?id=${matchedProduct.image_id}&sz=300`
-            : 'https://placehold.co/150x150/e2e8f0/64748b?text=No+Photo';
-
-          document.getElementById("ledgerProductImg").src = driveImg;
-          document.getElementById("ledgerProductCategory").textContent = matchedProduct.category ? matchedProduct.category.toUpperCase() : "GENERAL";
-          document.getElementById("ledgerProductTitle").textContent = matchedProduct.name || "Unnamed Product";
-          document.getElementById("ledgerProductSku").textContent = matchedProduct.sku || code;
-
-          document.getElementById("ledgerStockWhse").textContent = parseFloat(matchedProduct.whse || 0).toLocaleString();
-          document.getElementById("ledgerStockPullout").textContent = parseFloat(matchedProduct.pullout || 0).toLocaleString();
-          document.getElementById("ledgerStockRepros").textContent = parseFloat(matchedProduct.repros || 0).toLocaleString();
-          document.getElementById("ledgerStockDamage").textContent = parseFloat(matchedProduct.damship || 0).toLocaleString();
-          const ledgerComputedTotal = (parseFloat(matchedProduct.whse) || 0) + (parseFloat(matchedProduct.pullout) || 0) + (parseFloat(matchedProduct.repros) || 0) + (parseFloat(matchedProduct.damship) || 0);
-          document.getElementById("ledgerStockTotal").textContent = `${ledgerComputedTotal.toLocaleString()} units`;
-          document.getElementById("ledgerMatchedStatus").innerHTML = `<span class="h-1.5 w-1.5 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></span>Catalog Node Sync`;
-        } else {
-          infoSection.classList.remove("hidden");
-          infoSection.classList.add("grid");
-
-          document.getElementById("ledgerProductImg").src = 'https://placehold.co/150x150/e2e8f0/64748b?text=No+Photo';
-          document.getElementById("ledgerProductCategory").textContent = "UNKNOWN";
-          document.getElementById("ledgerProductTitle").textContent = filtered.length > 0 ? (filtered[0].product_name || "Catalog Specs Unreferenced") : "Catalog Specs Unreferenced";
-          document.getElementById("ledgerProductSku").textContent = code;
-
-          document.getElementById("ledgerStockWhse").textContent = "—";
-          document.getElementById("ledgerStockPullout").textContent = "—";
-          document.getElementById("ledgerStockRepros").textContent = "—";
-          document.getElementById("ledgerStockDamage").textContent = "—";
-          document.getElementById("ledgerStockTotal").textContent = "No Data";
-          document.getElementById("ledgerMatchedStatus").innerHTML = `<span class="h-1.5 w-1.5 bg-indigo-400 rounded-full mr-1.5"></span>From Ledger`;
-        }
-      }
-
-      ledgerSuggestionsList = [];
-      activeLedgerSuggestionIndex = -1;
-
-      renderLedgerTable(ledgerCurrentData);
-      updateLedgerNavButtons();
-    }
-
-    function renderLedgerTable(data) {
-      const table = document.getElementById("ledgerTable");
-      const cardsContainer = document.getElementById("ledgerCardsContainer");
-      const emptyMsg = document.getElementById("ledgerEmptyMsg");
-      const tbody = table.querySelector("tbody");
-
-      tbody.innerHTML = "";
-      cardsContainer.innerHTML = "";
-
-      if (!data || data.length === 0) {
-        table.classList.add("hidden");
-        cardsContainer.classList.add("hidden");
-        emptyMsg.classList.remove("hidden");
-        emptyMsg.innerHTML = `
-          <i data-lucide="receipt" class="h-12 w-12 opacity-45"></i>
-          <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm">No historic records found</h4>
-          <p class="text-xs text-slate-500">This catalog entry has no transaction ledger entries, or try searching another code.</p>
-        `;
+      if (!docs.length) {
+        empty.classList.remove('hidden');
+        empty.innerHTML = ledgerData.length
+          ? `<i data-lucide="search-x" class="h-10 w-10 opacity-45"></i><h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">No SI/DR documents found</h4><p class="text-xs text-slate-500">Check the number or adjust the filters.</p>`
+          : `<i data-lucide="loader-2" class="h-10 w-10 opacity-45 animate-spin"></i><h4 class="font-bold text-slate-700 dark:text-slate-200 text-sm">Loading SI/DR records...</h4>`;
+        document.getElementById('ledgerMore').classList.add('hidden');
         lucide.createIcons();
         return;
       }
+      empty.classList.add('hidden');
+      empty.innerHTML = '';
+      const scroller = document.getElementById('sidrScroll');
+      if (scroller) scroller.scrollTop = 0;
+      renderSidrBatch();
+    }
 
-      table.classList.remove("hidden");
-      cardsContainer.classList.remove("hidden");
-      emptyMsg.classList.add("hidden");
+    function showMoreSidr() { renderSidrBatch(); }
 
-      const sortedData = [...data].sort((a,b) => new Date(b.date) - new Date(a.date));
+    function renderSidrBatch() {
+      const results = document.getElementById('ledgerResults');
+      const more = document.getElementById('ledgerMore');
+      const moreBtn = document.getElementById('ledgerMoreBtn');
+      if (!results) return;
 
-      const typeBadgeClass = (type) => {
-        const t = (type || '').toUpperCase();
-        if (t === 'IN') return 'bg-success-50 text-success-600 dark:bg-success-955/40 dark:text-success-400';
-        if (t === 'OUT') return 'bg-danger-50 text-danger-600 dark:bg-danger-955/40 dark:text-danger-400';
-        if (t === 'TRANSFER') return 'bg-indigo-50 text-indigo-600 dark:bg-indigo-955/40 dark:text-indigo-400';
-        return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
-      };
+      const slice = ledgerCurrentDocs.slice(sidrShown, sidrShown + SIDR_BATCH);
+      const cell = 'px-4 py-2.5';
 
-      sortedData.forEach(item => {
-        const siDrValue = getSIDRNumber(item) || "-";
-        const qtyRaw = item.qty;
-        let qtyDisplay = (qtyRaw !== "" && !isNaN(parseFloat(qtyRaw))) ? `<span class="badge-qty">${parseFloat(qtyRaw).toLocaleString()}</span>` : escapeHtml(String(qtyRaw || "-"));
-        const transType = item.transaction_type || "-";
-        const remarksRaw = item.remarks || "";
+      const html = slice.map(doc => {
+        const lines = [...doc.rows].sort((a, b) => sidrCompare(a.product_code || '', b.product_code || ''));
+        const uniq = (arr) => [...new Set(arr.map(v => String(v == null ? '' : v).trim()).filter(Boolean))];
+        const types = uniq(doc.rows.map(r => r.transaction_type));
+        const branches = uniq(doc.rows.map(r => r.branch));
 
-        // Desktop table row
-        const row = document.createElement("tr");
-        row.className = "border-b border-slate-100 dark:border-slate-800 text-xs hover:bg-slate-50/50 dark:hover:bg-slate-900/10";
-        row.innerHTML = `
-          <td class="px-4 py-3 text-center whitespace-nowrap">${formatDate(item.date)}</td>
-          <td class="px-4 py-3 text-center font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(siDrValue)}</td>
-          <td class="px-4 py-3 text-center">${escapeHtml(item.branch || "-")}</td>
-          <td class="px-4 py-3 text-center font-bold">${escapeHtml(transType)}</td>
-          <td class="px-4 py-3 text-center">${escapeHtml(item.transfer_to || "-")}</td>
-          <td class="px-4 py-3 text-center">${qtyDisplay}</td>
-          <td class="px-4 py-3 text-left max-w-sm break-words">${escapeHtml(remarksRaw) || "—"}</td>
-        `;
-        tbody.appendChild(row);
+        const itemLink = (r) => {
+          const code = String(r.product_code || '').trim();
+          const title = r.product_name ? ` title="${escAttr(r.product_name)}"` : '';
+          return `<button type="button" data-sku="${escAttr(code)}"${title} class="text-left font-semibold text-blue-600 dark:text-blue-400 hover:underline break-all">${escapeHtml(code || '-')}</button>`;
+        };
+        const transferText = (r) => {
+          const to = String(r.transfer_to || '').trim();
+          return to ? `${escapeHtml(String(r.branch || '-'))} \u2192 ${escapeHtml(to)}` : '\u2014';
+        };
+        const qtyText = (r) => {
+          const n = parseFloat(r.qty);
+          return isNaN(n) ? escapeHtml(String(r.qty || '-')) : n.toLocaleString();
+        };
 
-        // Mobile card — same fields as the row above, stacked instead of side-by-side so no horizontal scroll is needed
-        const card = document.createElement("div");
-        card.className = "p-4 space-y-2.5 text-xs";
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">${formatDate(item.date)}</span>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide ${typeBadgeClass(transType)}">${escapeHtml(transType)}</span>
-          </div>
-          <div class="grid grid-cols-2 gap-x-3 gap-y-2">
-            <div>
-              <span class="block text-[9px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-wider">DR/SI No</span>
-              <span class="font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(siDrValue)}</span>
+        const tableRows = lines.map(r => `
+          <tr class="border-t border-slate-100 dark:border-slate-800">
+            <td class="${cell} whitespace-nowrap">${escapeHtml(sidrFmtDate(r.date))}</td>
+            <td class="${cell}">${itemLink(r)}</td>
+            <td class="${cell}">${sidrTypeBadge(r.transaction_type)}</td>
+            <td class="${cell}">${escapeHtml(String(r.branch || '-'))}</td>
+            <td class="${cell}">${transferText(r)}</td>
+            <td class="${cell} text-right font-bold">${qtyText(r)}</td>
+            <td class="${cell} text-slate-600 dark:text-slate-300">${escapeHtml(String(r.remarks || ''))}</td>
+          </tr>`).join('');
+
+        const mobileRows = lines.map(r => `
+          <div class="px-4 py-3 space-y-1 text-xs border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">${itemLink(r)}</div>
+              <span class="font-extrabold text-sm">${qtyText(r)}</span>
             </div>
-            <div>
-              <span class="block text-[9px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-wider">Qty</span>
-              <span>${qtyDisplay}</span>
+            <div class="flex flex-wrap items-center gap-2 text-slate-500 dark:text-slate-400">
+              <span>${escapeHtml(sidrFmtDate(r.date))}</span>${sidrTypeBadge(r.transaction_type)}
+              <span>${escapeHtml(String(r.branch || '-'))}</span>
+              ${String(r.transfer_to || '').trim() ? `<span>${transferText(r)}</span>` : ''}
             </div>
-            <div>
-              <span class="block text-[9px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-wider">Branch</span>
-              <span class="text-slate-700 dark:text-slate-300">${escapeHtml(item.branch || "-")}</span>
+            ${r.remarks ? `<div class="text-slate-600 dark:text-slate-300 break-words">${escapeHtml(String(r.remarks))}</div>` : ''}
+          </div>`).join('');
+
+        const th = 'px-4 py-2 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-400';
+        return `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/50 overflow-hidden">
+            <div class="px-4 py-3 flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-base font-extrabold text-slate-900 dark:text-white break-all">${escapeHtml(doc.no)}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(sidrFmtDate(doc.latest))}${branches.length ? ' \u00B7 ' + escapeHtml(branches.join(', ')) : ''} \u00B7 ${doc.rows.length} line${doc.rows.length === 1 ? '' : 's'}</div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${types.map(sidrTypeBadge).join('')}
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100">Total qty ${doc.total.toLocaleString()}</span>
+              </div>
             </div>
-            <div>
-              <span class="block text-[9px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-wider">Transfer To</span>
-              <span class="text-slate-700 dark:text-slate-300">${escapeHtml(item.transfer_to || "-")}</span>
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-sm text-slate-800 dark:text-slate-100">
+                <thead class="bg-slate-50 dark:bg-slate-900/70">
+                  <tr><th class="${th}">Date</th><th class="${th}">Item</th><th class="${th}">Type</th><th class="${th}">Branch</th><th class="${th}">Transfer</th><th class="${th} text-right">Qty</th><th class="${th}">Remarks</th></tr>
+                </thead>
+                <tbody>${tableRows}</tbody>
+              </table>
             </div>
-          </div>
-          ${remarksRaw ? `
-            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
-              <span class="block text-[9px] font-bold text-slate-400 dark:text-slate-555 uppercase tracking-wider mb-0.5">Remarks</span>
-              <span class="text-slate-600 dark:text-slate-300 break-words">${escapeHtml(remarksRaw)}</span>
-            </div>` : ''}
-        `;
-        cardsContainer.appendChild(card);
-      });
+            <div class="md:hidden">${mobileRows}</div>
+          </div>`;
+      }).join('');
+
+      results.insertAdjacentHTML('beforeend', html);
+      sidrShown += slice.length;
+
+      const remaining = ledgerCurrentDocs.length - sidrShown;
+      if (remaining > 0) {
+        more.classList.remove('hidden');
+        moreBtn.textContent = `Show more (${remaining.toLocaleString()} remaining)`;
+      } else {
+        more.classList.add('hidden');
+      }
+    }
+
+    function setSidrDatePreset(kind) {
+      const from = document.getElementById('sidrDateFrom');
+      const to = document.getElementById('sidrDateTo');
+      const pad = (n) => String(n).padStart(2, '0');
+      const now = new Date();
+      const key = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      if (kind === 'today') {
+        from.value = key(now); to.value = key(now);
+      } else if (kind === 'month') {
+        from.value = key(new Date(now.getFullYear(), now.getMonth(), 1));
+        to.value = key(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      } else {
+        from.value = ''; to.value = '';
+      }
+      applySidrFilters();
+    }
+
+    function refreshSidrFinder() {
+      populateSidrFilters();
+      applySidrFilters();
+    }
+
+    // Opens the finder on one SI/DR number (used by the Ref link in the item spec panel)
+    function openSidrFromPanel(no) {
+      closeModal();
+      switchView('ledger');
+      const box = document.getElementById('ledgerSearchBox');
+      if (box) box.value = no;
+      ['sidrTypeFilter', 'sidrBranchFilter', 'sidrDateFrom', 'sidrDateTo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      applySidrFilters();
     }
 
     function exportCSV() {
-      if (!ledgerCurrentData.length) { 
-        showCustomAlert("Nothing to Export", "Please select a product with active transactions first."); 
-        return; 
+      if (!ledgerCurrentData.length) {
+        showCustomAlert('Nothing to Export', 'No SI/DR lines match the current filters.');
+        return;
       }
-      let csvRows = [["Date","SI/DR No.","Branch","Transaction Type","Transfer To","Qty","Remarks"]];
+      const csvRows = [['SI/DR No.', 'Date', 'Branch', 'Transaction Type', 'Transfer To', 'Product Code', 'Product Name', 'Qty', 'Remarks']];
       for (const item of ledgerCurrentData) {
         csvRows.push([
-          formatDate(item.date),
           getSIDRNumber(item),
-          item.branch || "",
-          item.transaction_type || "",
-          item.transfer_to || "",
-          item.qty || "",
-          item.remarks || ""
+          sidrFmtDate(item.date),
+          item.branch || '',
+          item.transaction_type || '',
+          item.transfer_to || '',
+          item.product_code || '',
+          item.product_name || '',
+          item.qty || '',
+          item.remarks || ''
         ]);
       }
-      const csvContent = csvRows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
-      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv" });
-      const link = document.createElement("a");
+      const csvContent = csvRows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv' });
+      const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      
-      const searchBox = document.getElementById("ledgerSearchBox");
-      const name = searchBox ? searchBox.value.trim() : "ledger";
-      link.download = `transaction_history_${name}.csv`;
+      const box = document.getElementById('ledgerSearchBox');
+      const name = (box ? box.value.trim() : '').replace(/[^\w\-]+/g, '_');
+      link.download = name ? `sidr_${name}.csv` : 'sidr_all.csv';
       link.click();
       URL.revokeObjectURL(link.href);
     }
 
-    function printLedgerTable() {
-      if (!ledgerCurrentData.length) { 
-        showCustomAlert("Nothing to Print", "Select a valid product query with ledger entries first."); 
-        return; 
-      }
+    function setupSidrFinderEvents() {
+      const input = document.getElementById('ledgerSearchBox');
+      if (!input) return;
 
-      const searchBox = document.getElementById("ledgerSearchBox");
-      const code = searchBox ? searchBox.value.trim() : "Unknown product";
-      const firstItem = ledgerCurrentData[0];
-      const prodDetails = firstItem.product_name ? firstItem.product_name : "";
-
-      let rows = '';
-      const sortedData = [...ledgerCurrentData].sort((a,b) => new Date(b.date) - new Date(a.date));
-
-      sortedData.forEach(item => {
-        const siDrValue = getSIDRNumber(item) || "-";
-        const remarksRaw = item.remarks || "—";
-        rows += `
-          <tr style="border-bottom: 1px solid #ddd; font-size: 11px; font-family: 'Inter', sans-serif !important;">
-            <td style="padding: 10px; text-align: center; white-space: nowrap; font-family: 'Inter', sans-serif !important;">${formatDate(item.date)}</td>
-            <td style="padding: 10px; text-align: center; font-weight: bold; color: #1e3a5f; font-family: 'Inter', sans-serif !important;">${escapeHtml(siDrValue)}</td>
-            <td style="padding: 10px; text-align: center; font-family: 'Inter', sans-serif !important;">${escapeHtml(item.branch || "-")}</td>
-            <td style="padding: 10px; text-align: center; font-family: 'Inter', sans-serif !important;">${escapeHtml(item.transaction_type || "-")}</td>
-            <td style="padding: 10px; text-align: center; font-family: 'Inter', sans-serif !important;">${escapeHtml(item.transfer_to || "-")}</td>
-            <td style="padding: 10px; text-align: center; font-weight: bold; font-family: 'Inter', sans-serif !important;">${parseFloat(item.qty || 0).toLocaleString()}</td>
-            <td style="padding: 10px; text-align: left; max-width: 280px; word-wrap: break-word; font-family: 'Inter', sans-serif !important;">${escapeHtml(remarksRaw)}</td>
-          </tr>
-        `;
+      input.addEventListener('input', () => {
+        clearTimeout(ledgerSearchDebounceTimer);
+        ledgerSearchDebounceTimer = setTimeout(applySidrFilters, 200);
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); clearTimeout(ledgerSearchDebounceTimer); applySidrFilters(); }
+      });
+      ['sidrTypeFilter', 'sidrBranchFilter', 'sidrDateFrom', 'sidrDateTo'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', applySidrFilters);
       });
 
-      const printTemplate = `
-        <div style="padding: 40px; font-family: 'Inter', sans-serif !important; max-width: 100%; background: white; color: #0f172a;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid #4b46ef; padding-bottom: 20px; margin-bottom: 20px;">
-            <div>
-              <span style="font-size: 11px; font-weight: 800; color: #4b46ef; text-transform: uppercase; tracking-wider: 0.1em; display:block; margin-bottom: 4px; font-family: 'Inter', sans-serif !important;">Logistics Network Matrix</span>
-              <h1 style="margin:0; font-size: 24px; font-weight: 900; letter-spacing: -0.025em; color: #0f172a; font-family: 'Inter', sans-serif !important;">TRANSACTION HISTORY LEDGER</h1>
-              <p style="margin:6px 0 0 0; font-size: 13px; color: #64748b; font-weight: 500; font-family: 'Inter', sans-serif !important;">Report Compiled on: ${new Date().toLocaleDateString('en-PH')}</p>
-            </div>
-            <img src="https://static.wixstatic.com/media/9caaf8_29182381d4b9430eb5296c902d0fe0a2~mv2.png/v1/fill/w_354,h_170,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/infinitelogofinal.png" 
-                 style="max-width: 140px; height: auto; object-fit: contain;" 
-                 alt="Infinite Logo"
-                 onerror="this.src='https://placehold.co/120x40?text=INFINITE';">
-          </div>
-
-          <div style="margin-bottom: 24px; background: #f8fafc; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 14px; font-family: 'Inter', sans-serif !important;">
-            <p style="margin: 3px 0; font-family: 'Inter', sans-serif !important;"><b>Product Query Code:</b> <span style="color: #4b46ef; font-weight: 700;">${code}</span></p>
-            ${prodDetails ? `<p style="margin: 3px 0; font-family: 'Inter', sans-serif !important;"><b>Product Identification Name:</b> <span style="color: #334155; font-weight: 600;">${prodDetails}</span></p>` : ""}
-          </div>
-
-          <table style="width: 100%; border-collapse: collapse; font-size: 11px; font-family: 'Inter', sans-serif !important;">
-            <thead>
-              <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1; font-weight: 800; text-transform: uppercase; font-size: 10px; font-family: 'Inter', sans-serif !important;">
-                <th style="padding: 10px; text-align: center;">Date</th>
-                <th style="padding: 10px; text-align: center;">SI/DR No.</th>
-                <th style="padding: 10px; text-align: center;">Branch</th>
-                <th style="padding: 10px; text-align: center;">Type</th>
-                <th style="padding: 10px; text-align: center;">Transfer To</th>
-                <th style="padding: 10px; text-align: center;">Qty</th>
-                <th style="padding: 10px; text-align: left;">Remarks</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows}
-            </tbody>
-          </table>
-        </div>
-      `;
-
-      document.getElementById('printableOrder').innerHTML = printTemplate;
-      triggerPrintWhenImagesReady('printableOrder');
+      // Click an item code -> open its spec side panel
+      const results = document.getElementById('ledgerResults');
+      if (results) {
+        results.addEventListener('click', (e) => {
+          const btn = e.target.closest ? e.target.closest('[data-sku]') : null;
+          if (!btn) return;
+          const sku = String(btn.getAttribute('data-sku') || '').trim().toLowerCase();
+          const prod = (inventoryData || []).find(p => String(p.sku || '').trim().toLowerCase() === sku);
+          if (prod) openProductSpecs(prod);
+          else showToast('Item not found in the catalog');
+        });
+      }
     }
 
     // ======================================================================
@@ -5689,99 +5755,7 @@
         });
       }
 
-      const ledgerInput = document.getElementById("ledgerSearchBox");
-      if (ledgerInput) {
-        ledgerInput.addEventListener("input", (e) => {
-          clearTimeout(ledgerSearchDebounceTimer);
-          ledgerSearchDebounceTimer = setTimeout(() => {
-            if (e.target.value === "") {
-              const suggs = document.getElementById("ledgerSuggestions");
-              if (suggs) {
-                suggs.innerHTML = "";
-                suggs.classList.add("hidden");
-              }
-              ledgerCurrentData = [];
-              ledgerSuggestionsList = [];
-              activeLedgerSuggestionIndex = -1;
-              document.getElementById("ledgerTable").classList.add("hidden");
-              const ledgerCards = document.getElementById("ledgerCardsContainer");
-              if (ledgerCards) ledgerCards.classList.add("hidden");
-              
-              const infoSection = document.getElementById("ledgerProductInfoSection");
-              if (infoSection) {
-                infoSection.classList.remove("grid");
-                infoSection.classList.add("hidden");
-              }
-
-              const empty = document.getElementById("ledgerEmptyMsg");
-              empty.classList.remove("hidden");
-              empty.innerHTML = `
-                <i data-lucide="receipt" class="h-12 w-12 opacity-45"></i>
-                <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm">Search for a product</h4>
-                <p class="text-xs text-slate-500">Type a product code to see historic transaction logs.</p>
-              `;
-              lucide.createIcons();
-              return;
-            }
-            showLedgerSuggestions(e.target.value);
-          }, 250);
-        });
-
-        ledgerInput.addEventListener("keydown", (e) => {
-          const suggs = document.getElementById("ledgerSuggestions");
-          const hasSuggestions = suggs && !suggs.classList.contains("hidden") && ledgerSuggestionsList.length > 0;
-
-          if (e.key === "ArrowDown") {
-            if (hasSuggestions) {
-              e.preventDefault();
-              activeLedgerSuggestionIndex = (activeLedgerSuggestionIndex + 1) % ledgerSuggestionsList.length;
-              updateHighlightedLedgerSuggestion();
-            }
-          } else if (e.key === "ArrowUp") {
-            if (hasSuggestions) {
-              e.preventDefault();
-              activeLedgerSuggestionIndex = (activeLedgerSuggestionIndex - 1 + ledgerSuggestionsList.length) % ledgerSuggestionsList.length;
-              updateHighlightedLedgerSuggestion();
-            }
-          } else if (e.key === "Enter") {
-            e.preventDefault();
-            if (hasSuggestions && activeLedgerSuggestionIndex >= 0 && activeLedgerSuggestionIndex < ledgerSuggestionsList.length) {
-              selectLedgerProduct(ledgerSuggestionsList[activeLedgerSuggestionIndex].code);
-            } else {
-              const query = ledgerInput.value.trim();
-              if (!query) return;
-              const exactMatch = ledgerData.find(item => (item.product_code || "").toLowerCase() === query.toLowerCase());
-              if (exactMatch) {
-                selectLedgerProduct(exactMatch.product_code);
-                if (suggs) {
-                  suggs.innerHTML = "";
-                  suggs.classList.add("hidden");
-                }
-              } else {
-                const firstSugg = suggs ? suggs.querySelector(".ledger-sugg-item") : null;
-                if (firstSugg) {
-                  firstSugg.click();
-                } else {
-                  showCustomAlert("No product found", `We could not locate transaction ledger matching "${query}"`);
-                }
-              }
-            }
-          } else if (e.key === "Escape") {
-            if (suggs) {
-              suggs.classList.add("hidden");
-            }
-            activeLedgerSuggestionIndex = -1;
-          }
-        });
-      }
-
-      document.addEventListener("click", (e) => {
-        const suggs = document.getElementById("ledgerSuggestions");
-        const box = document.getElementById("ledgerSearchBox");
-        if (suggs && box && !box.contains(e.target) && !suggs.contains(e.target)) {
-          suggs.classList.add("hidden");
-        }
-      });
+      setupSidrFinderEvents();
 
       document.getElementById('themeToggle').addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
