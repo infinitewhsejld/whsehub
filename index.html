@@ -26,20 +26,27 @@
   <link rel="shortcut icon" type="image/png" href="icons/favicon-light-32.png">
   
   <!-- Tailwind CSS & Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://phfeegpcaqwhsxynlwki.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://ejjlcuyfqjrwiibqqqua.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="dns-prefetch" href="https://drive.google.com">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   
   <!-- FontAwesome & Lucide Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+  <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 
   <!-- jsPDF & AutoTable for high-fidelity PDF Generation -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.6.0/jspdf.plugin.autotable.min.js"></script>
   
   <!-- DataTables core JS -->
-  <script type="text/javascript" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+  <script defer type="text/javascript" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -2354,7 +2361,7 @@
       setTimeout(() => el.remove(), 500);
     }
 
-    window.onload = async function () {
+    document.addEventListener('DOMContentLoaded', async function () {
       initTheme();
       initAccentTheme();
       initAppBackground();
@@ -2375,18 +2382,16 @@
         await waitForLogin();
       }
 
-      setBootLoaderMessage('Loading catalog & ledger...');
-      const minDisplay = new Promise(resolve => setTimeout(resolve, 650));
+      setBootLoaderMessage('Loading catalog...');
       const safetyTimeout = new Promise(resolve => setTimeout(resolve, 20000));
 
-      await Promise.race([
-        Promise.all([fetchInventoryCatalog(), fetchLedgerDatabase(), minDisplay]),
-        safetyTimeout
-      ]);
+      // Only the catalog blocks the first screen; the SI/DR ledger loads in the background.
+      fetchLedgerDatabase();
+      await Promise.race([fetchInventoryCatalog(), safetyTimeout]);
 
       setBootLoaderMessage('Ready');
       hideBootLoader();
-    }
+    });
 
     function initTheme() {
       const storedTheme = localStorage.getItem('theme') || 
@@ -2678,28 +2683,36 @@
     // This helper pages through the table with the Range header until
     // every row has been retrieved.
     async function fetchAllSupabaseRows(baseUrl, orderBy) {
-      // Paging with Range needs a stable ORDER BY, otherwise rows can repeat across pages (and others get skipped)
+      // Stable ORDER BY is required so pages never overlap or skip rows
       const requestUrl = orderBy ? `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}order=${orderBy}` : baseUrl;
       const PAGE_SIZE = 1000;
-      const REQUEST_TIMEOUT_MS = 10000;
-      let from = 0;
-      let allRows = [];
+      const REQUEST_TIMEOUT_MS = 15000;
+      const MAX_PARALLEL = 6;
 
-      while (true) {
+      const fetchPage = async (from, wantCount) => {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-        let response;
         try {
-          response = await fetch(requestUrl, {
-            signal: controller.signal,
-            headers: {
-              'apikey': INVENTORY_SUPABASE_KEY,
-              'Authorization': `Bearer ${getAccessToken()}`,
-              'Range-Unit': 'items',
-              'Range': `${from}-${from + PAGE_SIZE - 1}`
-            }
-          });
+          const headers = {
+            'apikey': INVENTORY_SUPABASE_KEY,
+            'Authorization': `Bearer ${getAccessToken()}`,
+            'Range-Unit': 'items',
+            'Range': `${from}-${from + PAGE_SIZE - 1}`
+          };
+          if (wantCount) headers['Prefer'] = 'count=exact';
+          const response = await fetch(requestUrl, { signal: controller.signal, headers });
+          if (!response.ok && response.status !== 206) {
+            throw new Error(`HTTP status code error: ${response.status}`);
+          }
+          const chunk = await response.json();
+          if (!Array.isArray(chunk)) throw new Error("Invalid format matrix response");
+          let total = null;
+          const cr = response.headers.get('Content-Range'); // e.g. "0-999/5230"
+          if (cr && cr.includes('/')) {
+            const t = parseInt(cr.split('/')[1], 10);
+            if (!isNaN(t)) total = t;
+          }
+          return { chunk, total };
         } catch (err) {
           if (err.name === 'AbortError') {
             throw new Error(`Request timed out after ${REQUEST_TIMEOUT_MS / 1000}s (no response from server)`);
@@ -2708,41 +2721,89 @@
         } finally {
           clearTimeout(timeoutId);
         }
+      };
 
-        if (!response.ok && response.status !== 206) {
-          throw new Error(`HTTP status code error: ${response.status}`);
-        }
+      // First page also tells us the total row count, so the rest can be fetched in parallel
+      const first = await fetchPage(0, true);
+      let allRows = first.chunk;
+      if (first.chunk.length < PAGE_SIZE) return allRows;
 
-        const chunk = await response.json();
-        if (!Array.isArray(chunk)) throw new Error("Invalid format matrix response");
-
-        allRows = allRows.concat(chunk);
-
-        if (chunk.length < PAGE_SIZE) break; // last page reached
-        from += PAGE_SIZE;
+      if (first.total != null) {
+        const offsets = [];
+        for (let from = PAGE_SIZE; from < first.total; from += PAGE_SIZE) offsets.push(from);
+        const results = new Array(offsets.length);
+        let next = 0;
+        const worker = async () => {
+          while (next < offsets.length) {
+            const i = next++;
+            results[i] = (await fetchPage(offsets[i], false)).chunk;
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL, offsets.length) }, worker));
+        results.forEach(c => { allRows = allRows.concat(c); });
+        return allRows;
       }
 
+      // Fallback: total unknown -> sequential paging
+      let from = PAGE_SIZE;
+      while (true) {
+        const { chunk } = await fetchPage(from, false);
+        allRows = allRows.concat(chunk);
+        if (chunk.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+      }
       return allRows;
+    }
+
+    // ---- Inventory cache (stale-while-revalidate): repeat visits render instantly ----
+    const INVENTORY_CACHE_KEY = 'whhub_inventory_cache_v1';
+    function readInventoryCache() {
+      try {
+        const c = JSON.parse(localStorage.getItem(INVENTORY_CACHE_KEY));
+        return c && Array.isArray(c.rows) && c.rows.length ? c.rows : null;
+      } catch (e) { return null; }
+    }
+    function writeInventoryCache(rows) {
+      try { localStorage.setItem(INVENTORY_CACHE_KEY, JSON.stringify({ t: Date.now(), rows })); }
+      catch (e) { try { localStorage.removeItem(INVENTORY_CACHE_KEY); } catch (_) {} }
     }
 
     async function fetchInventoryCatalog() {
       updateConnectionStatus('loading', 'Connecting Hub...');
-      try {
-        const data = await fetchAllSupabaseRows(APPS_SCRIPT_URL);
-        if (data.error) throw new Error(data.message || data.error);
-        
-        inventoryData = data || [];
-        updateConnectionStatus('online', 'Live Connected');
-      } catch (err) {
-        console.warn("Spreadsheet API offline/unreachable. Initializing local sandbox matrix.", err);
-        inventoryData = fallbackCatalog;
-        updateConnectionStatus('offline', 'Offline Sandbox');
-        showToast("ℹ Using offline sandbox database");
-      } finally {
+      const cached = readInventoryCache();
+      let renderedFromCache = false;
+      if (cached) {
+        inventoryData = cached;
+        renderedFromCache = true;
         populateCategorySelectors();
         calculateDashboardMetrics();
         filterAndRender();
+        updateConnectionStatus('loading', 'Refreshing...');
       }
+      // Returns once the first usable data is on screen; live refresh continues in background when cached.
+      const live = (async () => {
+        try {
+          const data = await fetchAllSupabaseRows(APPS_SCRIPT_URL);
+          if (data.error) throw new Error(data.message || data.error);
+          inventoryData = data || [];
+          writeInventoryCache(inventoryData);
+          updateConnectionStatus('online', 'Live Connected');
+        } catch (err) {
+          console.warn("Spreadsheet API offline/unreachable.", err);
+          if (!renderedFromCache) {
+            inventoryData = fallbackCatalog;
+            updateConnectionStatus('offline', 'Offline Sandbox');
+            showToast("ℹ Using offline sandbox database");
+          } else {
+            updateConnectionStatus('offline', 'Offline (cached data)');
+          }
+        } finally {
+          populateCategorySelectors();
+          calculateDashboardMetrics();
+          filterAndRender();
+        }
+      })();
+      if (!renderedFromCache) await live;
     }
 
     async function fetchLedgerDatabase() {
@@ -3328,11 +3389,11 @@
           <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
             <div class="flex justify-between">
               <span class="text-slate-555">Warehouse (WHSE):</span>
-              <span class="font-extrabold ${(product.whse || 0) > 0 ? 'text-slate-800 dark:text-slate-100' : 'text-danger-500'}">${product.whse || 0}</span>
+              <span class="font-extrabold ${(product.whse || 0) > 0 ? 'text-slate-800 dark:text-slate-100' : 'text-red-600 dark:text-red-400'}">${product.whse || 0}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-555">Branch Pullouts:</span>
-              <span class="font-extrabold ${(product.pullout || 0) > 0 ? 'text-amber-500' : 'text-slate-400'}">${product.pullout || 0}</span>
+              <span class="font-black text-sm leading-none ${(product.pullout || 0) > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}">${product.pullout || 0}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-555">Repros Stock:</span>
