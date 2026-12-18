@@ -3360,9 +3360,11 @@
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div id="modalStatusBadge">${statusBadge}</div>
-            <div class="px-3 py-1 bg-primary-50 text-primary-600 dark:bg-primary-800/50 dark:text-primary-400 border border-primary-200 dark:border-primary-900/40 rounded-xl text-center text-xs font-extrabold uppercase break-all">
+            <button type="button" data-sku="${escapeHtml(String(product.sku || ''))}" onclick="copySku(this)" title="Click to copy"
+                    class="px-3 py-1 bg-primary-50 text-primary-600 dark:bg-primary-800/50 dark:text-primary-400 border border-primary-200 dark:border-primary-900/40 rounded-xl text-center text-xs font-extrabold uppercase break-all cursor-pointer hover:bg-primary-100 dark:hover:bg-primary-800 active:scale-95 transition">
               ${product.sku || 'N/A'}
-            </div>
+              <i data-lucide="copy" class="inline-block h-3 w-3 ml-1 opacity-60 align-[-1px]"></i>
+            </button>
           </div>
           <div class="p-4 bg-primary-50 dark:bg-primary-800/30 rounded-2xl border border-primary-100 dark:border-primary-900/30 flex items-center justify-between">
             <div>
@@ -5606,7 +5608,19 @@
       }
     }
 
-    function fallbackCopyText(text) {
+    function copySku(btn) {
+      const sku = btn.dataset.sku;
+      if (!sku || sku === 'N/A') return;
+      const msg = `✓ Copied: ${sku}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(sku).then(() => showToast(msg))
+          .catch(() => fallbackCopyText(sku, msg));
+      } else {
+        fallbackCopyText(sku, msg);
+      }
+    }
+
+    function fallbackCopyText(text, msg) {
       const textarea = document.createElement('textarea');
       textarea.value = text;
       textarea.style.position = 'fixed';
@@ -5614,7 +5628,7 @@
       textarea.select();
       try {
         document.execCommand('copy');
-        showToast("✓ Text summary copied to clipboard!");
+        showToast(msg || "✓ Text summary copied to clipboard!");
       } catch (err) {
         showCustomAlert("Clipboard Blocked", "Your system permissions blocked automated copying.");
       }
